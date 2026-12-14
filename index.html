@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#145c49">
+<title>SOULA POS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f3;color:#19352c;font-family:Arial,sans-serif}
+header{background:#145c49;color:white;padding:22px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;opacity:.8}
+main{max-width:900px;margin:auto;padding:15px}
+.card{background:white;padding:18px;margin:14px 0;border-radius:16px;box-shadow:0 5px 20px #0000000b}
+input{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:10px;font-size:16px}
+button{background:#145c49;color:white;border:0;padding:13px 18px;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{background:#e4eee9;color:#145c49}
+nav button.active{background:#145c49;color:white}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{text-align:right;padding:12px;border-bottom:1px solid #eee}
+.muted{color:#71817b;font-size:13px}
+.error{color:#c33;margin-top:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>SOULA POS</h1>
+<p>نظام إدارة المبيعات والمخزون</p>
+</header>
+
+<main>
+<section id="login" class="card">
+<h2>تسجيل الدخول</h2>
+<p class="muted">الدخول للحسابات المسجلة في SOULA POS</p>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button id="loginButton" onclick="login()">دخول</button>
+<div id="error" class="error"></div>
+</section>
+
+<section id="application" class="hidden">
+<div class="card">
+<h2 id="shopName">متجري</h2>
+<p class="muted">لوحة التحكم الرئيسية</p>
+<button onclick="logout()">تسجيل الخروج</button>
+</div>
+
+<div class="card">
+<nav>
+<button class="active" onclick="show('products',this)">المنتجات</button>
+<button onclick="show('stock',this)">المخزون</button>
+<button onclick="show('sales',this)">المبيعات</button>
+<button onclick="show('customers',this)">العملاء</button>
+<button onclick="show('reports',this)">التقارير</button>
+</nav>
+</div>
+
+<div class="card" id="products">
+<h2>المنتجات</h2>
+<input id="search" placeholder="ابحث عن منتج..." oninput="renderProducts()">
+<div style="overflow:auto">
+<table>
+<thead><tr><th>المنتج</th><th>الباركود</th><th>السعر</th></tr></thead>
+<tbody id="productRows"></tbody>
+</table>
+</div>
+<p id="productMessage" class="muted"></p>
+</div>
+
+<div class="card hidden" id="stock">
+<h2>المخزون</h2>
+<p class="muted">عرض أرصدة المخزون المسجلة.</p>
+<div id="stockRows"></div>
+</div>
+
+<div class="card hidden" id="sales">
+<h2>المبيعات</h2>
+<p>سيتم تفعيل شاشة الكاشير والفواتير والطباعة في المرحلة التالية.</p>
+</div>
+
+<div class="card hidden" id="customers">
+<h2>العملاء</h2>
+<p>إدارة العملاء قيد التجهيز.</p>
+</div>
+
+<div class="card hidden" id="reports">
+<h2>التقارير</h2>
+<p>تقارير المبيعات والأرباح قيد التجهيز.</p>
+</div>
+</section>
+</main>
+
+<script>
+const URL="https://siytwsgpjulpfdpmmaim.supabase.co";
+const KEY="sb_publishable_uUI9eITktIa-WrJsd-9Kow_6s_UUOD1";
+const db=window.supabase.createClient(URL,KEY);
+
+let organizationId=null;
+let products=[];
+
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const error=document.getElementById("error");
+ error.textContent="";
+ if(!email||!password){error.textContent="أدخل البريد وكلمة المرور";return;}
+ const button=document.getElementById("loginButton");
+ button.disabled=true;
+ const result=await db.auth.signInWithPassword({email,password});
+ button.disabled=false;
+ if(result.error){error.textContent=result.error.message;return;}
+ await startApp();
+}
+
+async function startApp(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user)return;
+
+ const {data:member,error}=await db
+ .from("merchant_members")
+ .select("organization_id,active")
+ .eq("user_id",user.id)
+ .eq("active",true)
+ .limit(1)
+ .maybeSingle();
+
+ if(error||!member){
+  document.getElementById("error").textContent=
+  "هذا الحساب غير مضاف إلى SOULA POS";
+  await db.auth.signOut();
+  return;
+ }
+
+ organizationId=member.organization_id;
+
+ const {data:org}=await db
+ .from("merchant_organizations")
+ .select("name")
+ .eq("id",organizationId)
+ .single();
+
+ document.getElementById("shopName").textContent=org?.name||"SOULA POS";
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("application").classList.remove("hidden");
+
+ await loadProducts();
+ await loadStock();
+}
+
+async function loadProducts(){
+ const {data,error}=await db
+ .from("merchant_products")
+ .select("id,name_ar,name_fr,barcode,sale_price,active")
+ .eq("organization_id",organizationId)
+ .eq("active",true)
+ .order("name_ar")
+ .limit(500);
+
+ if(error){document.getElementById("productMessage").textContent=error.message;return;}
+ products=data||[];
+ renderProducts();
+}
+
+function renderProducts(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const filtered=products.filter(p=>
+ (p.name_ar||"").toLowerCase().includes(q)||
+ (p.name_fr||"").toLowerCase().includes(q)||
+ (p.barcode||"").includes(q)
+ );
+ document.getElementById("productRows").innerHTML=filtered.map(p=>
+ `<tr>
+ <td>${escapeHTML(p.name_ar||p.name_fr||"")}</td>
+ <td>${escapeHTML(p.barcode||"—")}</td>
+ <td>${Number(p.sale_price||0).toLocaleString("fr-DZ")} دج</td>
+ </tr>`
+ ).join("");
+ document.getElementById("productMessage").textContent=
+ "عدد المنتجات المعروضة: "+filtered.length;
+}
+
+async function loadStock(){
+ const {data,error}=await db
+ .from("merchant_stock")
+ .select("quantity,merchant_products(name_ar),merchant_locations(name)")
+ .eq("organization_id",organizationId)
+ .limit(300);
+
+ const target=document.getElementById("stockRows");
+ if(error){target.textContent=error.message;return;}
+ target.innerHTML=(data||[]).map(s=>
+ `<p>${escapeHTML(s.merchant_products?.name_ar||"منتج")} — ${s.quantity} — ${escapeHTML(s.merchant_locations?.name||"")}</p>`
+ ).join("")||"لا توجد أرصدة مخزون مسجلة.";
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function show(id,button){
+ document.querySelectorAll("main .card[id]").forEach(el=>el.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+}
+
+async function logout(){
+ await db.auth.signOut();
+ organizationId=null;
+ document.getElementById("application").classList.add("hidden");
+ document.getElementById("login").classList.remove("hidden");
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session)startApp();
+});
+</script>
+</body>
+</html>
