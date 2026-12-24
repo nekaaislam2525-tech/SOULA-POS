@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((m) => m[1]).filter((s) => s.trim());
 if (!scripts.length) throw new Error("No inline application script found");
 for (const source of scripts) new Function(source);
