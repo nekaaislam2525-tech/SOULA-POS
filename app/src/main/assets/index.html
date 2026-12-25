@@ -80,7 +80,26 @@ await loadLocations();await loadCustomers();await loadSuppliers();await loadDash
 async function startApp(){if(appStarting)return;appStarting=true;try{return await startAppInternal()}finally{appStarting=false}}
 async function loadLocations(){const r=await db.from("merchant_locations").select("id,name,location_type").eq("organization_id",orgId).eq("active",true).order("created_at");if(r.error)throw r.error;locations=r.data||[];if(!locations.length)throw new Error("لا يوجد مخزن نشط. أضف موقع مخزون أولاً.");locationId=locations[0].id;el("locationSelect").innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");}
 function go(page,btn){currentPage=page;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));el("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");const actions={products:loadProducts,stock:loadStock,sales:loadSales,customers:loadCustomers,suppliers:loadSuppliers,expenses:loadExpenses,purchases:loadPurchases,cash:loadCash,reports:loadReports,internet:loadInternet,distributors:loadDistributors};if(actions[page])actions[page]();}
-async function loadDashboard(){const start=new Date();start.setHours(0,0,0,0);const [p,s,e,st]=await Promise.all([db.from("merchant_products").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("active",true),db.from("merchant_sales").select("total,paid").eq("organization_id",orgId).gte("created_at",start.toISOString()),db.from("merchant_expenses").select("amount").eq("organization_id",orgId).gte("expense_date",start.toISOString().slice(0,10)),db.from("merchant_stock").select("quantity,product_id,merchant_products(min_stock)").eq("organization_id",orgId)]);el("stProducts").textContent=p.count||0;const sales=s.data||[];el("stSales").textContent=sales.length;el("stIncome").textContent=money(sales.reduce((a,x)=>a+Number(x.paid||0),0));el("stLow").textContent=(st.data||[]).filter(x=>Number(x.quantity)<=Number(x.merchant_products?.min_stock||0)).length;const sub=await db.from("merchant_subscriptions").select("status,trial_ends_at,current_period_end,lifetime").eq("organization_id",orgId).maybeSingle();if(sub.data?.status==="trialing"&&sub.data.trial_ends_at){const days=Math.ceil((new Date(sub.data.trial_ends_at)-new Date())/86400000);if(days<=5)msg("notice","تنبيه: الفترة التجريبية تنتهي خلال "+Math.max(0,days)+" يوم.");}}
+async function loadDashboard(){
+ const start=new Date();start.setHours(0,0,0,0);
+ const [p,s,e,st,ds,it]=await Promise.all([
+  db.from("merchant_products").select("id",{count:"exact",head:true}).eq("organization_id",orgId).eq("active",true),
+  db.from("merchant_sales").select("total,paid").eq("organization_id",orgId).gte("created_at",start.toISOString()),
+  db.from("merchant_expenses").select("amount").eq("organization_id",orgId).gte("expense_date",start.toISOString().slice(0,10)),
+  db.from("merchant_stock").select("quantity,product_id,merchant_products(min_stock)").eq("organization_id",orgId),
+  db.from("merchant_distributor_sales").select("total,paid").eq("organization_id",orgId).gte("created_at",start.toISOString()),
+  db.from("merchant_flexy_transactions").select("sale_amount").eq("organization_id",orgId).eq("status","succeeded").gte("created_at",start.toISOString())
+ ]);
+ if(p.error||s.error||e.error||st.error||ds.error||it.error){msg("notice",(p.error||s.error||e.error||st.error||ds.error||it.error).message,true);return}
+ el("stProducts").textContent=p.count||0;
+ const sales=s.data||[],dist=ds.data||[],internet=it.data||[];
+ el("stSales").textContent=sales.length+dist.length+internet.length;
+ const income=sales.reduce((a,x)=>a+Number(x.paid||0),0)+dist.reduce((a,x)=>a+Number(x.paid||0),0)+internet.reduce((a,x)=>a+Number(x.sale_amount||0),0);
+ el("stIncome").textContent=money(income);
+ el("stLow").textContent=(st.data||[]).filter(x=>Number(x.quantity)<=Number(x.merchant_products?.min_stock||0)).length;
+ const sub=await db.from("merchant_subscriptions").select("status,trial_ends_at,current_period_end,lifetime").eq("organization_id",orgId).maybeSingle();
+ if(sub.data?.status==="trialing"&&sub.data.trial_ends_at){const days=Math.ceil((new Date(sub.data.trial_ends_at)-new Date())/86400000);if(days<=5)msg("notice","تنبيه: الفترة التجريبية تنتهي خلال "+Math.max(0,days)+" يوم.");}
+}
 async function searchPos(){await loadPosProducts(el("posSearch").value.trim())}
 async function loadPosProducts(q){locationId=el("locationSelect").value||locationId;const term=(q===undefined?el("posSearch").value:q||"").trim();let query=db.from("merchant_products").select("id,name_ar,name_fr,barcode,sale_price,wholesale_price,product_type").eq("organization_id",orgId).eq("active",true).order("name_ar").limit(60);if(term)query=query.or("name_ar.ilike.%"+term+"%,name_fr.ilike.%"+term+"%,barcode.eq."+term);const r=await query;if(r.error){msg("posHint",r.error.message,true);return}el("posProducts").innerHTML=(r.data||[]).map(p=>'<button class="product" onclick="addCart(\''+p.id+'\')"><b>'+esc(p.name_ar||p.name_fr)+'</b><span>'+money(p.sale_price)+'</span><div class="small muted">'+esc(p.barcode||"")+'</div></button>').join("")||'<p class="muted">لا توجد نتائج.</p>';products=r.data||[];}
 function addCart(id){const p=products.find(x=>x.id===id);if(!p)return;const old=cart.find(x=>x.id===id);if(old)old.quantity=Number(old.quantity)+1;else cart.push({id:p.id,name:p.name_ar||p.name_fr,price:Number(p.sale_price||0),quantity:1});renderCart();}
@@ -183,7 +202,21 @@ async function closeCash(id){
  if(r.error){msg("cashStatus",r.error.message,true);return}
  msg("cashStatus","أُغلقت الوردية. الرصيد المتوقع: "+money(r.data.expected_cash)+" · الفرق: "+money(r.data.difference));await loadCash();
 }
-async function loadReports(){const from=el("reportFrom").value||new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);const to=el("reportTo").value||new Date().toISOString().slice(0,10);const [s,e]=await Promise.all([db.from("merchant_sales").select("total,paid").eq("organization_id",orgId).gte("created_at",from+"T00:00:00").lt("created_at",to+"T23:59:59"),db.from("merchant_expenses").select("amount").eq("organization_id",orgId).gte("expense_date",from).lte("expense_date",to)]);if(s.error||e.error){msg("notice",(s.error||e.error).message,true);return}const total=(s.data||[]).reduce((a,x)=>a+Number(x.total||0),0),paid=(s.data||[]).reduce((a,x)=>a+Number(x.paid||0),0),expenses=(e.data||[]).reduce((a,x)=>a+Number(x.amount||0),0);el("rSales").textContent=money(total);el("rPaid").textContent=money(paid);el("rExpenses").textContent=money(expenses);el("rNet").textContent=money(paid-expenses)}
+async function loadReports(){
+ const from=el("reportFrom").value||new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
+ const to=el("reportTo").value||new Date().toISOString().slice(0,10);
+ const [s,e,ds,it]=await Promise.all([
+  db.from("merchant_sales").select("total,paid").eq("organization_id",orgId).gte("created_at",from+"T00:00:00").lt("created_at",to+"T23:59:59"),
+  db.from("merchant_expenses").select("amount").eq("organization_id",orgId).gte("expense_date",from).lte("expense_date",to),
+  db.from("merchant_distributor_sales").select("total,paid").eq("organization_id",orgId).gte("created_at",from+"T00:00:00").lt("created_at",to+"T23:59:59"),
+  db.from("merchant_flexy_transactions").select("sale_amount").eq("organization_id",orgId).eq("status","succeeded").gte("created_at",from+"T00:00:00").lt("created_at",to+"T23:59:59")
+ ]);
+ if(s.error||e.error||ds.error||it.error){msg("notice",(s.error||e.error||ds.error||it.error).message,true);return}
+ const total=(s.data||[]).reduce((a,x)=>a+Number(x.total||0),0)+(ds.data||[]).reduce((a,x)=>a+Number(x.total||0),0)+(it.data||[]).reduce((a,x)=>a+Number(x.sale_amount||0),0);
+ const paid=(s.data||[]).reduce((a,x)=>a+Number(x.paid||0),0)+(ds.data||[]).reduce((a,x)=>a+Number(x.paid||0),0)+(it.data||[]).reduce((a,x)=>a+Number(x.sale_amount||0),0);
+ const expenses=(e.data||[]).reduce((a,x)=>a+Number(x.amount||0),0);
+ el("rSales").textContent=money(total);el("rPaid").textContent=money(paid);el("rExpenses").textContent=money(expenses);el("rNet").textContent=money(paid-expenses);
+}
 
 let internetServices=[],distributors=[],distributorAssignments=[];
 const providerLabel=v=>({mobilis:"موبيليس",djezzy:"جازي",ooredoo:"أوريدو"}[v]||v);
@@ -224,7 +257,9 @@ async function saveInternetSale(){
  const v={organization_id:orgId,service_id:service.id,transaction_type:"topup",execution_mode:"manual",recipient_phone:phone,face_value:service.denomination,cost_amount:cost,sale_amount:sale,commission_amount:sale-cost,status:"succeeded",idempotency_key:String(Date.now())+"-"+Math.random().toString(36).slice(2),metadata:{manual_confirmation:true,recorded_from:"soula_pos"},created_by:userId,completed_at:new Date().toISOString()};
  const r=await db.from("merchant_flexy_transactions").insert(v);
  if(r.error){msg("notice","تعذر تسجيل عملية التعبئة: "+r.error.message,true);return}
- hide("internetSaleBox");await loadInternet();msg("notice","تم تسجيل عملية البيع بنجاح.");
+ const cs=await db.from("merchant_cash_sessions").select("id").eq("organization_id",orgId).eq("status","open").maybeSingle();
+ if(cs.data){const cm=await db.from("merchant_cash_movements").insert({organization_id:orgId,session_id:cs.data.id,source_type:"manual_in",direction:"in",amount:sale,payment_method:"cash",reference:"Internet top-up "+phone,notes:"بيع إنترنت/تعبئة",created_by:userId});if(cm.error)msg("notice","تم تسجيل البيع لكن تعذر تسجيل المقبوضات في الصندوق: "+cm.error.message,true)}
+ hide("internetSaleBox");await loadInternet();await loadDashboard();msg("notice","تم تسجيل عملية البيع بنجاح.");
 }
 async function loadDistributors(){
  const results=await Promise.all([
@@ -253,7 +288,7 @@ async function saveDistributor(){
 }
 async function distributorAssignmentForm(){
  if(!distributors.length)await loadDistributors();
- const results=await Promise.all([db.from("merchant_products").select("id,name_ar,wholesale_price,sale_price").eq("organization_id",orgId).eq("active",true).order("name_ar"),db.from("merchant_locations").select("id,name").eq("organization_id",orgId).eq("active",true).order("created_at")]);
+ const results=await Promise.all([db.from("merchant_products").select("id,name_ar,wholesale_price,sale_price,product_type").eq("organization_id",orgId).eq("active",true).neq("product_type","service").order("name_ar"),db.from("merchant_locations").select("id,name").eq("organization_id",orgId).eq("active",true).order("created_at")]);
  const pr=results[0],lr=results[1];if(pr.error||lr.error){msg("notice",(pr.error||lr.error).message,true);return}
  if(!distributors.length||!pr.data.length||!lr.data.length){msg("notice","أضف موزعاً ومنتجاً ومخزناً نشطاً أولاً.",true);return}
  const b=el("distributorAssignmentBox");b.classList.remove("hidden");
