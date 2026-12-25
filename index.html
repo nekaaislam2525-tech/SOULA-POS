@@ -183,6 +183,107 @@ async function closeCash(id){
  msg("cashStatus","أُغلقت الوردية. الرصيد المتوقع: "+money(r.data.expected_cash)+" · الفرق: "+money(r.data.difference));await loadCash();
 }
 async function loadReports(){const from=el("reportFrom").value||new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);const to=el("reportTo").value||new Date().toISOString().slice(0,10);const [s,e]=await Promise.all([db.from("merchant_sales").select("total,paid").eq("organization_id",orgId).gte("created_at",from+"T00:00:00").lt("created_at",to+"T23:59:59"),db.from("merchant_expenses").select("amount").eq("organization_id",orgId).gte("expense_date",from).lte("expense_date",to)]);if(s.error||e.error){msg("notice",(s.error||e.error).message,true);return}const total=(s.data||[]).reduce((a,x)=>a+Number(x.total||0),0),paid=(s.data||[]).reduce((a,x)=>a+Number(x.paid||0),0),expenses=(e.data||[]).reduce((a,x)=>a+Number(x.amount||0),0);el("rSales").textContent=money(total);el("rPaid").textContent=money(paid);el("rExpenses").textContent=money(expenses);el("rNet").textContent=money(paid-expenses)}
+
+let internetServices=[],distributors=[],distributorAssignments=[];
+const providerLabel=v=>({mobilis:"موبيليس",djezzy:"جازي",ooredoo:"أوريدو"}[v]||v);
+async function loadInternet(){
+ const results=await Promise.all([
+  db.from("merchant_flexy_services").select("id,product_id,provider,service_kind,denomination,active").eq("organization_id",orgId).order("provider").order("denomination"),
+  db.from("merchant_flexy_transactions").select("id,service_id,recipient_phone,face_value,cost_amount,sale_amount,status,created_at").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(100)
+ ]);
+ const sr=results[0],tr=results[1];
+ if(sr.error||tr.error){msg("notice",(sr.error||tr.error).message,true);return}
+ internetServices=sr.data||[];
+ el("internetServiceRows").innerHTML=internetServices.map(x=>"<tr><td>"+esc(providerLabel(x.provider))+"</td><td>"+esc(x.service_kind)+"</td><td>"+money(x.denomination)+"</td><td>"+(x.active?"نشطة":"موقوفة")+"</td></tr>").join("")||"<tr><td colspan=\"4\">لا توجد باقات. أضف أول خدمة.</td></tr>";
+ const smap=Object.fromEntries(internetServices.map(x=>[x.id,x]));
+ el("internetRows").innerHTML=(tr.data||[]).map(x=>{const s=smap[x.service_id]||{};return "<tr><td>"+esc(x.recipient_phone||"—")+"</td><td>"+esc(providerLabel(s.provider||""))+"</td><td>"+money(x.face_value)+"</td><td>"+money(x.sale_amount)+"</td><td>"+money(x.cost_amount)+"</td><td>"+esc(x.status)+"</td><td>"+new Date(x.created_at).toLocaleString("fr-DZ")+"</td></tr>"}).join("")||"<tr><td colspan=\"7\">لا توجد عمليات بعد.</td></tr>";
+}
+function internetServiceForm(){
+ const b=el("internetServiceBox");b.classList.remove("hidden");
+ b.innerHTML='<div class="grid2"><div class="field"><label>المشغّل</label><select id="isProvider"><option value="mobilis">موبيليس</option><option value="djezzy">جازي</option><option value="ooredoo">أوريدو</option></select></div><div class="field"><label>اسم الباقة</label><input id="isName" placeholder="مثال: إنترنت 10 جيغا"></div><div class="field"><label>قيمة التعبئة (دج)</label><input id="isValue" type="number" min="1" step="1"></div><div class="field"><label>تكلفة الباقة عليك (دج)</label><input id="isCost" type="number" min="0" step="0.01" value="0"></div></div><button onclick="saveInternetService()">حفظ الباقة</button>';
+}
+async function saveInternetService(){
+ const name=el("isName").value.trim(),value=Number(el("isValue").value),cost=Number(el("isCost").value),provider=el("isProvider").value;
+ if(!name||!Number.isFinite(value)||value<=0||!Number.isFinite(cost)||cost<0){msg("notice","أدخل اسم الباقة والقيمة والتكلفة بشكل صحيح.",true);return}
+ const p=await db.from("merchant_products").insert({organization_id:orgId,name_ar:name,product_type:"service",unit:"piece",sale_price:value,cost_price:cost,min_stock:0,active:true,category_ar:"إنترنت وتعبئة"}).select("id").single();
+ if(p.error){msg("notice","تعذر إنشاء منتج الخدمة: "+p.error.message,true);return}
+ const s=await db.from("merchant_flexy_services").insert({organization_id:orgId,product_id:p.data.id,provider:provider,service_kind:"topup",denomination:value,active:true});
+ if(s.error){msg("notice","تم إنشاء منتج الخدمة لكن تعذرت إضافته لقائمة التعبئة: "+s.error.message,true);return}
+ hide("internetServiceBox");await loadInternet();msg("notice","تمت إضافة الباقة بنجاح.");
+}
+function internetSaleForm(){
+ if(!internetServices.length){msg("notice","أضف باقة إنترنت أولاً قبل تسجيل البيع.",true);internetServiceForm();return}
+ const b=el("internetSaleBox");b.classList.remove("hidden");
+ b.innerHTML='<div class="grid2"><div class="field"><label>الباقة</label><select id="itService">'+internetServices.filter(x=>x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(providerLabel(x.provider))+' · '+money(x.denomination)+'</option>').join("")+'</select></div><div class="field"><label>رقم الهاتف</label><input id="itPhone" inputmode="tel" placeholder="05 / 06 / 07"></div><div class="field"><label>تكلفة التعبئة عليك (دج)</label><input id="itCost" type="number" min="0" step="0.01" value="0"></div><div class="field"><label>سعر البيع للزبون (دج)</label><input id="itSale" type="number" min="0" step="0.01"></div></div><p class="small muted">سجّل العملية بعد تنفيذ التعبئة فعلياً لدى المشغّل. لا يرسل التطبيق تعبئة آلية في الوقت الحالي.</p><button onclick="saveInternetSale()">تأكيد تسجيل البيع</button>';
+ const s=internetServices.find(x=>x.active);if(s){el("itSale").value=s.denomination;el("itCost").value=0}
+}
+async function saveInternetSale(){
+ const service=internetServices.find(x=>x.id===el("itService").value),phone=el("itPhone").value.trim(),cost=Number(el("itCost").value),sale=Number(el("itSale").value);
+ if(!service||!phone||!Number.isFinite(cost)||cost<0||!Number.isFinite(sale)||sale<=0){msg("notice","تحقق من الباقة ورقم الهاتف والتكلفة وسعر البيع.",true);return}
+ const v={organization_id:orgId,service_id:service.id,transaction_type:"topup",execution_mode:"manual",recipient_phone:phone,face_value:service.denomination,cost_amount:cost,sale_amount:sale,commission_amount:sale-cost,status:"succeeded",idempotency_key:String(Date.now())+"-"+Math.random().toString(36).slice(2),metadata:{manual_confirmation:true,recorded_from:"soula_pos"},created_by:userId,completed_at:new Date().toISOString()};
+ const r=await db.from("merchant_flexy_transactions").insert(v);
+ if(r.error){msg("notice","تعذر تسجيل عملية التعبئة: "+r.error.message,true);return}
+ hide("internetSaleBox");await loadInternet();msg("notice","تم تسجيل عملية البيع بنجاح.");
+}
+async function loadDistributors(){
+ const results=await Promise.all([
+  db.from("merchant_distributors").select("id,name,phone,address,vehicle,active").eq("organization_id",orgId).order("created_at",{ascending:false}),
+  db.from("merchant_distributor_assignments").select("*").eq("organization_id",orgId).order("assigned_at",{ascending:false}).limit(100),
+  db.from("merchant_distributor_sales").select("*").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(100),
+  db.from("merchant_products").select("id,name_ar").eq("organization_id",orgId).eq("active",true).order("name_ar")
+ ]);
+ const dr=results[0],ar=results[1],sr=results[2],pr=results[3];
+ if(dr.error||ar.error||sr.error||pr.error){msg("notice",(dr.error||ar.error||sr.error||pr.error).message,true);return}
+ distributors=dr.data||[];distributorAssignments=ar.data||[];
+ const dmap=Object.fromEntries(distributors.map(x=>[x.id,x.name])),pmap=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.name_ar]));
+ el("distributorRows").innerHTML=distributors.map(x=>"<tr><td>"+esc(x.name)+"</td><td>"+esc(x.phone||"—")+"</td><td>"+esc(x.vehicle||"—")+"</td><td>"+esc(x.address||"—")+"</td><td>"+(x.active?"نشط":"موقوف")+"</td></tr>").join("")||"<tr><td colspan=\"5\">لم تتم إضافة موزعين بعد.</td></tr>";
+ el("assignmentRows").innerHTML=distributorAssignments.map(x=>"<tr><td>"+new Date(x.assigned_at).toLocaleDateString("fr-DZ")+"</td><td>"+esc(dmap[x.distributor_id]||"—")+"</td><td>"+esc(pmap[x.product_id]||"—")+"</td><td>"+esc(x.quantity_assigned)+"</td><td>"+esc(x.quantity_remaining)+"</td><td>"+money(x.unit_price)+"</td><td>"+esc(x.status)+"</td><td>"+(Number(x.quantity_remaining)>0?'<button class="secondary" onclick="distributorSaleForm(\''+x.id+'\')">تسجيل بيع</button> <button class="danger" onclick="returnDistributorStock(\''+x.id+'\')">إرجاع الباقي</button>':"—")+"</td></tr>").join("")||"<tr><td colspan=\"8\">لا توجد سلع مسلّمة للموزعين.</td></tr>";
+ el("distributorSalesRows").innerHTML=(sr.data||[]).map(x=>"<tr><td>"+new Date(x.created_at).toLocaleDateString("fr-DZ")+"</td><td>"+esc(dmap[x.distributor_id]||"—")+"</td><td>"+esc(x.customer_name||"—")+"</td><td>"+esc(x.quantity)+"</td><td>"+money(x.total)+"</td><td>"+money(x.paid)+"</td></tr>").join("")||"<tr><td colspan=\"6\">لا توجد مبيعات موزعين بعد.</td></tr>";
+}
+function distributorForm(){
+ const b=el("distributorFormBox");b.classList.remove("hidden");
+ b.innerHTML='<div class="grid2"><div class="field"><label>اسم الموزع</label><input id="dName"></div><div class="field"><label>الهاتف</label><input id="dPhone" inputmode="tel"></div><div class="field"><label>المركبة/نوع الشاحنة</label><input id="dVehicle" placeholder="شاحنة صغيرة، سيارة نفعية..."></div><div class="field"><label>منطقة التوزيع/العنوان</label><input id="dAddress"></div></div><button onclick="saveDistributor()">حفظ الموزع</button>';
+}
+async function saveDistributor(){
+ const name=el("dName").value.trim();if(!name){msg("notice","اكتب اسم الموزع.",true);return}
+ const r=await db.from("merchant_distributors").insert({organization_id:orgId,name:name,phone:el("dPhone").value.trim()||null,vehicle:el("dVehicle").value.trim()||null,address:el("dAddress").value.trim()||null,created_by:userId});
+ if(r.error){msg("notice",r.error.message,true);return}
+ hide("distributorFormBox");await loadDistributors();msg("notice","تمت إضافة الموزع.");
+}
+async function distributorAssignmentForm(){
+ if(!distributors.length)await loadDistributors();
+ const results=await Promise.all([db.from("merchant_products").select("id,name_ar,wholesale_price,sale_price").eq("organization_id",orgId).eq("active",true).order("name_ar"),db.from("merchant_locations").select("id,name").eq("organization_id",orgId).eq("active",true).order("created_at")]);
+ const pr=results[0],lr=results[1];if(pr.error||lr.error){msg("notice",(pr.error||lr.error).message,true);return}
+ if(!distributors.length||!pr.data.length||!lr.data.length){msg("notice","أضف موزعاً ومنتجاً ومخزناً نشطاً أولاً.",true);return}
+ const b=el("distributorAssignmentBox");b.classList.remove("hidden");
+ b.innerHTML='<div class="grid2"><div class="field"><label>الموزع</label><select id="daDistributor">'+distributors.filter(x=>x.active).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("")+'</select></div><div class="field"><label>المخزن</label><select id="daLocation">'+lr.data.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("")+'</select></div><div class="field"><label>السلعة</label><select id="daProduct">'+pr.data.map(x=>'<option value="'+x.id+'" data-wholesale="'+Number(x.wholesale_price||x.sale_price||0)+'">'+esc(x.name_ar)+'</option>').join("")+'</select></div><div class="field"><label>الكمية المسلّمة</label><input id="daQty" type="number" min="0.001" step="0.001"></div><div class="field"><label>سعر الجملة للوحدة (دج)</label><input id="daPrice" type="number" min="0" step="0.01"></div><div class="field"><label>ملاحظة</label><input id="daNote"></div></div><button onclick="saveDistributorAssignment()">تأكيد تسليم السلع</button>';
+ el("daProduct").addEventListener("change",()=>{const o=el("daProduct").selectedOptions[0];el("daPrice").value=o.dataset.wholesale||0});
+ const o=el("daProduct").selectedOptions[0];el("daPrice").value=o.dataset.wholesale||0;
+}
+async function saveDistributorAssignment(){
+ const v={p_organization_id:orgId,p_location_id:el("daLocation").value,p_distributor_id:el("daDistributor").value,p_product_id:el("daProduct").value,p_quantity:Number(el("daQty").value),p_unit_price:Number(el("daPrice").value),p_notes:el("daNote").value.trim()||null};
+ if(!Number.isFinite(v.p_quantity)||v.p_quantity<=0||!Number.isFinite(v.p_unit_price)||v.p_unit_price<0){msg("notice","أدخل كمية وسعر جملة صحيحين.",true);return}
+ const r=await db.rpc("assign_merchant_stock_to_distributor",v);if(r.error){msg("notice","تعذر تسليم السلع: "+r.error.message,true);return}
+ hide("distributorAssignmentBox");await loadDistributors();await loadStock();await loadDashboard();msg("notice","تم تسليم الكمية للموزع وخصمها من المخزون.");
+}
+function distributorSaleForm(id){
+ const a=distributorAssignments.find(x=>x.id===id);if(!a)return;
+ const b=el("distributorSaleBox");b.classList.remove("hidden");
+ b.innerHTML='<h3>تسجيل بيع من عهدة الموزع</h3><div class="grid2"><div class="field"><label>الكمية المباعة (المتبقي '+esc(a.quantity_remaining)+')</label><input id="dsQty" type="number" min="0.001" max="'+esc(a.quantity_remaining)+'" step="0.001"></div><div class="field"><label>سعر البيع للوحدة</label><input id="dsPrice" type="number" min="0" step="0.01" value="'+esc(a.unit_price)+'"></div><div class="field"><label>المبلغ المقبوض</label><input id="dsPaid" type="number" min="0" step="0.01" value="0"></div><div class="field"><label>اسم الزبون/المحل</label><input id="dsCustomer"></div><div class="field"><label>ملاحظة</label><input id="dsNote"></div></div><button onclick="saveDistributorSale(\''+id+'\')">حفظ البيع</button>';
+}
+async function saveDistributorSale(id){
+ const v={p_organization_id:orgId,p_assignment_id:id,p_quantity:Number(el("dsQty").value),p_unit_price:Number(el("dsPrice").value),p_paid:Number(el("dsPaid").value||0),p_customer_name:el("dsCustomer").value.trim()||null,p_notes:el("dsNote").value.trim()||null};
+ if(!Number.isFinite(v.p_quantity)||v.p_quantity<=0||!Number.isFinite(v.p_unit_price)||v.p_unit_price<0||!Number.isFinite(v.p_paid)||v.p_paid<0){msg("notice","تحقق من الكمية والسعر والمبلغ المقبوض.",true);return}
+ const r=await db.rpc("record_merchant_distributor_sale",v);if(r.error){msg("notice",r.error.message,true);return}
+ hide("distributorSaleBox");await loadDistributors();msg("notice","تم تسجيل بيع الموزع. الإجمالي: "+money(r.data.total));
+}
+async function returnDistributorStock(id){
+ if(!window.confirm("هل تؤكد إرجاع الكمية المتبقية إلى المخزن؟"))return;
+ const r=await db.rpc("return_merchant_distributor_stock",{p_organization_id:orgId,p_assignment_id:id,p_notes:"إرجاع من شاشة الموزعين"});
+ if(r.error){msg("notice",r.error.message,true);return}
+ await loadDistributors();await loadStock();await loadDashboard();msg("notice","تم إرجاع "+r.data.returned_quantity+" إلى المخزون.");
+}
+
 db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&!orgId)startApp().catch(e=>msg("loginMsg",e.message,true));if(event==="SIGNED_OUT"){orgId=null}});
 db.auth.getSession().then(({data})=>{if(data.session)startApp().catch(e=>msg("loginMsg",e.message,true))});
 </script></body></html>
