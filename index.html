@@ -38,7 +38,7 @@ button{transition:transform .12s ease,box-shadow .12s ease}button:hover{filter:b
 <div class="stat"><span class="muted small">المنتجات النشطة</span><b id="stProducts">—</b></div><div class="stat"><span class="muted small">مبيعات اليوم</span><b id="stSales">—</b></div><div class="stat"><span class="muted small">مداخيل اليوم</span><b id="stIncome">—</b></div><div class="stat"><span class="muted small">تنبيه المخزون</span><b id="stLow">—</b></div>
 </div>
 <div class="layout"><aside class="side no-print"><nav class="nav" id="nav">
-<button class="active" data-page="pos" onclick="go('pos',this)">🧾 نقطة البيع</button><button data-page="products" onclick="go('products',this)">📦 المنتجات</button><button data-page="stock" onclick="go('stock',this)">🏬 المخزون</button><button data-page="sales" onclick="go('sales',this)">💳 المبيعات</button><button data-page="customers" onclick="go('customers',this)">👥 العملاء</button><button data-page="suppliers" onclick="go('suppliers',this)">🚚 الموردون</button><button data-page="expenses" onclick="go('expenses',this)">💸 المصاريف</button><button data-page="purchases" onclick="go('purchases',this)">🛒 المشتريات</button><button data-page="cash" onclick="go('cash',this)">💰 الصندوق</button><button data-page="reports" onclick="go('reports',this)">📊 التقارير</button><button data-page="internet" onclick="go('internet',this)">🌐 الإنترنت والتعبئة</button><button data-page="distributors" onclick="go('distributors',this)">🚚 البيع بالجملة والموزعون</button>
+<button class="active" data-page="pos" onclick="go('pos',this)">🧾 نقطة البيع</button><button data-page="products" onclick="go('products',this)">📦 المنتجات</button><button data-page="stock" onclick="go('stock',this)">🏬 المخزون</button><button data-page="sales" onclick="go('sales',this)">💳 المبيعات</button><button data-page="customers" onclick="go('customers',this)">👥 العملاء</button><button data-page="suppliers" onclick="go('suppliers',this)">🚚 الموردون</button><button data-page="expenses" onclick="go('expenses',this)">💸 المصاريف</button><button data-page="purchases" onclick="go('purchases',this)">🛒 المشتريات</button><button data-page="cash" onclick="go('cash',this)">💰 الصندوق</button><button data-page="reports" onclick="go('reports',this)">📊 التقارير</button><button data-page="internet" onclick="go('internet',this)">🌐 الإنترنت والتعبئة</button><button data-page="distributors" onclick="go('distributors',this)">🚚 البيع بالجملة والموزعون</button><button data-page="store" onclick="go('store',this)">🛍️ المتجر الإلكتروني</button><button data-page="ads" onclick="go('ads',this)">📣 الإعلانات</button>
 </nav></aside><section class="content">
 <div id="page-pos" class="page">
 <div class="panel"><h2>نقطة البيع السريعة</h2><div class="toolbar"><input id="posSearch" placeholder="ابحث بالاسم أو امسح الباركود..." oninput="searchPos()"><select id="locationSelect" onchange="loadPosProducts()"></select></div><div id="posProducts" class="productgrid"></div><p id="posHint" class="muted small">اكتب اسم المنتج أو الباركود للبحث.</p></div>
@@ -64,8 +64,44 @@ button{transition:transform .12s ease,box-shadow .12s ease}button:hover{filter:b
 <div class="panel"><h2>السلع المسلّمة ومبيعات الجملة</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الموزع</th><th>المنتج</th><th>الكمية المسلّمة</th><th>المتبقي</th><th>سعر الجملة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="assignmentRows"></tbody></table></div></div>
 <div class="panel"><h2>سجل مبيعات الموزعين</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الموزع</th><th>العميل</th><th>الكمية</th><th>الإجمالي</th><th>المدفوع</th></tr></thead><tbody id="distributorSalesRows"></tbody></table></div></div>
 </div>
+<div id="page-store" class="page hidden">
+ <div class="panel"><h2>🛍️ المتجر الإلكتروني</h2><p class="muted small">اعرض منتجاتك برابط خاص واستقبل طلبات الزبائن عبر الإنترنت. الطلبات لا تخصم المخزون تلقائياً حتى تؤكدها.</p>
+  <div class="grid2">
+   <div class="field"><label>رابط المتجر المختصر</label><input id="storeSlug"></div>
+   <div class="field"><label>رقم واتساب</label><input id="storePhone" inputmode="tel"></div>
+   <div class="field"><label>عنوان المتجر</label><input id="storeHeadline"></div>
+   <div class="field"><label>المدينة / الولاية</label><input id="storeCity"></div>
+  </div>
+  <label><input id="storeEnabled" type="checkbox"> تفعيل المتجر ونشره للعموم</label>
+  <label style="display:block;margin-top:8px"><input id="storeDelivery" type="checkbox" checked> استقبال طلبات التوصيل</label>
+  <div class="toolbar"><button onclick="saveStoreSettings()">حفظ الإعدادات</button><button class="secondary" onclick="shareStoreLink()">نسخ رابط المتجر</button><button class="secondary" onclick="loadOnlineStore()">تحديث</button></div><div id="storeMsg" class="msg hidden"></div>
+ </div>
+ <div class="panel"><h2>إضافة منتج إلى المتجر</h2><div class="grid2">
+  <div class="field"><label>منتج من المخزون</label><select id="listingProduct"><option value="">بدون ربط</option></select></div>
+  <div class="field"><label>اسم المنتج</label><input id="listingTitle"></div>
+  <div class="field"><label>سعر الإنترنت (دج)</label><input id="listingPrice" type="number" min="0"></div>
+  <div class="field"><label>التصنيف</label><input id="listingCategory"></div>
+  <div class="field"><label>صورة المنتج</label><input id="listingImage" type="file" accept="image/jpeg,image/png,image/webp"></div>
+ </div><div class="field"><label>الوصف</label><textarea id="listingDesc" rows="2"></textarea></div><label><input id="listingPublished" type="checkbox" checked> نشر مباشرة</label><div class="toolbar"><button onclick="saveListing()">إضافة المنتج</button></div></div>
+ <div class="panel"><h2>منتجات المتجر</h2><div class="tablewrap"><table><thead><tr><th>المنتج</th><th>السعر</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="listingRows"></tbody></table></div></div>
+ <div class="panel"><h2>طلبات الزبائن</h2><div class="tablewrap"><table><thead><tr><th>الطلب</th><th>الزبون</th><th>الهاتف</th><th>المدينة</th><th>الإجمالي</th><th>الحالة</th><th>تحديث</th></tr></thead><tbody id="storeOrderRows"></tbody></table></div></div>
+</div>
+<div id="page-ads" class="page hidden">
+ <div class="panel"><h2>📣 نشر إعلان</h2><p class="muted small">انشر عروضك ومنتجاتك وخدماتك مع صورة وسعر ورقم تواصل. الإعلان النشط يظهر في لوحة الإعلانات العامة.</p>
+  <div class="grid2">
+   <div class="field"><label>عنوان الإعلان</label><input id="adTitle" maxlength="140"></div>
+   <div class="field"><label>التصنيف</label><select id="adCategory"><option>منتجات</option><option>مواد غذائية</option><option>إلكترونيات</option><option>خدمات</option><option>عروض وتخفيضات</option><option>بيع بالجملة</option><option>أخرى</option></select></div>
+   <div class="field"><label>السعر (اختياري)</label><input id="adPrice" type="number" min="0"></div>
+   <div class="field"><label>الهاتف / واتساب</label><input id="adPhone" inputmode="tel"></div>
+   <div class="field"><label>المدينة / الولاية</label><input id="adCity"></div>
+   <div class="field"><label>صورة الإعلان</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp"></div>
+  </div>
+  <div class="field"><label>تفاصيل الإعلان</label><textarea id="adDescription" rows="3"></textarea></div>
+  <div class="toolbar"><button onclick="saveAd()">نشر الإعلان</button><button class="secondary" onclick="shareAdsLink()">نسخ رابط الإعلانات</button><button class="secondary" onclick="loadAds()">تحديث</button></div><div id="adMsg" class="msg hidden"></div>
+ </div><div class="panel"><h2>إعلانات مؤسستك</h2><div id="adRows" class="productgrid"></div></div>
+</div>
 </section></div></section>
-</section></main><div class="footer">SOULA POS DZ · تسيير تجاري · الجزائر</div>
+</section><section id="publicView" class="hidden" style="max-width:1100px;margin:18px auto;padding:12px"></section></main><div class="footer">SOULA POS DZ · تسيير تجاري · الجزائر</div>
 <script>
 const SUPABASE_URL="https://siytwsgpjulpfdpmmaim.supabase.co";
 const SUPABASE_KEY="sb_publishable_uUI9eITktIa-WrJsd-9Kow_6s_UUOD1";
@@ -91,7 +127,7 @@ el("shopTitle").textContent=o.data.name||"SOULA POS DZ";el("loginView").classLis
 await loadLocations();await loadCustomers();await loadSuppliers();await loadDashboard();await loadPosProducts();go("pos",document.querySelector('[data-page="pos"]'));}
 async function startApp(){if(appStarting)return;appStarting=true;try{return await startAppInternal()}finally{appStarting=false}}
 async function loadLocations(){const r=await db.from("merchant_locations").select("id,name,location_type").eq("organization_id",orgId).eq("active",true).order("created_at");if(r.error)throw r.error;locations=r.data||[];if(!locations.length)throw new Error("لا يوجد مخزن نشط. أضف موقع مخزون أولاً.");locationId=locations[0].id;el("locationSelect").innerHTML=locations.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");}
-function go(page,btn){currentPage=page;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));el("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");const actions={products:loadProducts,stock:loadStock,sales:loadSales,customers:loadCustomers,suppliers:loadSuppliers,expenses:loadExpenses,purchases:loadPurchases,cash:loadCash,reports:loadReports,internet:loadInternet,distributors:loadDistributors};if(actions[page])actions[page]();}
+function go(page,btn){currentPage=page;document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));el("page-"+page).classList.remove("hidden");document.querySelectorAll("#nav button").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");const actions={products:loadProducts,stock:loadStock,sales:loadSales,customers:loadCustomers,suppliers:loadSuppliers,expenses:loadExpenses,purchases:loadPurchases,cash:loadCash,reports:loadReports,internet:loadInternet,distributors:loadDistributors,store:loadOnlineStore,ads:loadAds};if(actions[page])actions[page]();}
 async function loadDashboard(){
  const start=new Date();start.setHours(0,0,0,0);
  const [p,s,e,st,ds,it]=await Promise.all([
@@ -345,6 +381,89 @@ async function returnDistributorStock(id){
  await loadDistributors();await loadStock();await loadDashboard();msg("notice","تم إرجاع "+r.data.returned_quantity+" إلى المخزون.");
 }
 
-db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&!orgId)startApp().catch(e=>msg("loginMsg",e.message,true));if(event==="SIGNED_OUT"){orgId=null}});
-db.auth.getSession().then(({data})=>{if(data.session)startApp().catch(e=>msg("loginMsg",e.message,true))});
+
+let onlineListings=[],storeOrders=[],publicCart=[],currentStore=null,publicProducts=[];
+const publicMoney=n=>Number(n||0).toLocaleString("fr-DZ",{maximumFractionDigits:2})+" دج";
+function cleanPhone(v){return String(v||"").replace(/[^0-9+]/g,"").replace(/^00/,"");}
+function makePublicUrl(k,v){return location.origin+location.pathname+"?"+k+"="+encodeURIComponent(v);}
+async function uploadMarketplaceImage(inputId,prefix){
+ const file=el(inputId)?.files?.[0];if(!file)return null;
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error("اختر صورة JPG أو PNG أو WEBP.");
+ if(file.size>5242880)throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
+ const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+ const token=(window.crypto?.randomUUID)?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2);
+ const path=orgId+"/"+prefix+"-"+token+"."+ext;
+ const up=await db.storage.from("soula-marketplace").upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+ return db.storage.from("soula-marketplace").getPublicUrl(path).data.publicUrl;
+}
+async function loadOnlineStore(){
+ const [s,p,l,o]=await Promise.all([
+  db.from("merchant_storefront_settings").select("*").eq("organization_id",orgId).maybeSingle(),
+  db.from("merchant_products").select("id,name_ar,sale_price,category_ar,active").eq("organization_id",orgId).eq("active",true).order("name_ar"),
+  db.from("merchant_online_listings").select("*").eq("organization_id",orgId).order("created_at",{ascending:false}),
+  db.from("merchant_store_orders").select("*").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(100)
+ ]);
+ if(s.error||p.error||l.error||o.error){msg("storeMsg",(s.error||p.error||l.error||o.error).message,true);return}
+ let v=s.data;
+ if(!v){const org=await db.from("merchant_organizations").select("slug").eq("id",orgId).single();v={store_slug:"soula-"+String(org.data?.slug||orgId.slice(0,8)).toLowerCase().replace(/[^a-z0-9-]/g,"-"),public_enabled:false,headline:"مرحبا بكم في متجرنا",whatsapp:"",city:"",delivery_enabled:true};}
+ el("storeSlug").value=v.store_slug||"";el("storeEnabled").checked=!!v.public_enabled;el("storeHeadline").value=v.headline||"";el("storePhone").value=v.whatsapp||"";el("storeCity").value=v.city||"";el("storeDelivery").checked=v.delivery_enabled!==false;
+ el("listingProduct").innerHTML='<option value="">بدون ربط</option>'+(p.data||[]).map(x=>'<option value="'+esc(x.id)+'" data-name="'+esc(x.name_ar)+'" data-price="'+Number(x.sale_price||0)+'" data-category="'+esc(x.category_ar||"")+'">'+esc(x.name_ar)+'</option>').join("");
+ el("listingProduct").onchange=()=>{const x=el("listingProduct").selectedOptions[0];if(x?.value){el("listingTitle").value=x.dataset.name;el("listingPrice").value=x.dataset.price;el("listingCategory").value=x.dataset.category;}};
+ onlineListings=l.data||[];storeOrders=o.data||[];
+ el("listingRows").innerHTML=onlineListings.map(x=>'<tr><td>'+esc(x.title)+'</td><td>'+money(x.price)+'</td><td>'+(x.is_published?'منشور':'مخفي')+'</td><td><button class="secondary" onclick="toggleListing(\''+x.id+'\','+(!x.is_published)+')">'+(x.is_published?'إخفاء':'نشر')+'</button></td></tr>').join("")||'<tr><td colspan="4">لا توجد منتجات.</td></tr>';
+ el("storeOrderRows").innerHTML=storeOrders.map(x=>'<tr><td>#'+esc(x.order_number)+'</td><td>'+esc(x.customer_name)+'</td><td>'+esc(x.customer_phone)+'</td><td>'+esc(x.customer_city||"—")+'</td><td>'+money(x.total)+'</td><td>'+esc(x.status)+'</td><td><select onchange="updateStoreOrder(\''+x.id+'\',this.value)"><option value="pending" '+(x.status==="pending"?"selected":"")+'>جديد</option><option value="confirmed" '+(x.status==="confirmed"?"selected":"")+'>مؤكد</option><option value="preparing" '+(x.status==="preparing"?"selected":"")+'>قيد التحضير</option><option value="delivered" '+(x.status==="delivered"?"selected":"")+'>تم التسليم</option><option value="cancelled" '+(x.status==="cancelled"?"selected":"")+'>ملغى</option></select></td></tr>').join("")||'<tr><td colspan="7">لا توجد طلبات بعد.</td></tr>';
+}
+async function saveStoreSettings(){
+ const slug=el("storeSlug").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"-");if(slug.length<3){msg("storeMsg","رابط المتجر يحتاج 3 أحرف على الأقل.",true);return}
+ const r=await db.from("merchant_storefront_settings").upsert({organization_id:orgId,store_slug:slug,public_enabled:el("storeEnabled").checked,headline:el("storeHeadline").value.trim()||"متجرنا الإلكتروني",whatsapp:cleanPhone(el("storePhone").value),city:el("storeCity").value.trim(),delivery_enabled:el("storeDelivery").checked,updated_at:new Date().toISOString()},{onConflict:"organization_id"});
+ if(r.error){msg("storeMsg",r.error.message,true);return}msg("storeMsg",el("storeEnabled").checked?"تم تفعيل المتجر ونشره.":"تم الحفظ؛ المتجر غير ظاهر للعموم.");
+}
+function shareStoreLink(){const slug=el("storeSlug").value.trim();if(!slug){msg("storeMsg","احفظ إعدادات المتجر أولاً.",true);return}const url=makePublicUrl("store",slug);if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>msg("storeMsg","تم نسخ الرابط: "+url)).catch(()=>msg("storeMsg","الرابط: "+url));else msg("storeMsg","الرابط: "+url);}
+async function saveListing(){
+ const title=el("listingTitle").value.trim(),price=Number(el("listingPrice").value);if(title.length<2||!Number.isFinite(price)||price<0){msg("storeMsg","أدخل اسم المنتج وسعراً صحيحاً.",true);return}
+ try{const image=await uploadMarketplaceImage("listingImage","product");const r=await db.from("merchant_online_listings").insert({organization_id:orgId,product_id:el("listingProduct").value||null,title,price,category:el("listingCategory").value.trim()||null,description:el("listingDesc").value.trim()||null,image_url:image,is_published:el("listingPublished").checked});if(r.error)throw r.error;
+ ["listingTitle","listingPrice","listingCategory","listingDesc","listingImage"].forEach(id=>el(id).value="");el("listingProduct").value="";await loadOnlineStore();msg("storeMsg","تمت إضافة المنتج إلى المتجر.");
+ }catch(e){msg("storeMsg",e.message,true)}
+}
+async function toggleListing(id,value){const r=await db.from("merchant_online_listings").update({is_published:value,updated_at:new Date().toISOString()}).eq("id",id).eq("organization_id",orgId);if(r.error){msg("storeMsg",r.error.message,true);return}await loadOnlineStore();}
+async function updateStoreOrder(id,status){const r=await db.from("merchant_store_orders").update({status}).eq("id",id).eq("organization_id",orgId);if(r.error){msg("storeMsg",r.error.message,true);return}await loadOnlineStore();msg("storeMsg","تم تحديث حالة الطلب.");}
+async function saveAd(){
+ const title=el("adTitle").value.trim(),raw=el("adPrice").value.trim();if(title.length<3){msg("adMsg","عنوان الإعلان قصير جداً.",true);return}if(raw!==""&&(!Number.isFinite(Number(raw))||Number(raw)<0)){msg("adMsg","تحقق من السعر.",true);return}
+ try{const image=await uploadMarketplaceImage("adImage","ad");const r=await db.from("merchant_ads").insert({organization_id:orgId,title,description:el("adDescription").value.trim()||null,category:el("adCategory").value,price:raw===""?null:Number(raw),phone:cleanPhone(el("adPhone").value)||null,city:el("adCity").value.trim()||null,image_url:image,status:"active",created_by:userId});if(r.error)throw r.error;
+ ["adTitle","adPrice","adPhone","adCity","adImage","adDescription"].forEach(id=>el(id).value="");await loadAds();msg("adMsg","تم نشر الإعلان بنجاح.");
+ }catch(e){msg("adMsg",e.message,true)}
+}
+async function loadAds(){const r=await db.from("merchant_ads").select("*").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(100);if(r.error){msg("adMsg",r.error.message,true);return}
+ el("adRows").innerHTML=(r.data||[]).map(x=>'<div class="product">'+(x.image_url?'<img src="'+esc(x.image_url)+'" style="width:100%;height:125px;object-fit:cover;border-radius:9px">':'')+'<b>'+esc(x.title)+'</b><div class="small muted">'+esc(x.category)+' · '+esc(x.city||"")+'</div><span>'+(x.price==null?"السعر عند التواصل":money(x.price))+'</span><div class="toolbar"><span class="badge">'+esc(x.status)+'</span><button class="secondary" onclick="setAdStatus(\''+x.id+'\',\''+(x.status==="active"?"paused":"active")+'\')">'+(x.status==="active"?"إيقاف":"نشر")+'</button></div></div>').join("")||'<p class="muted">لا توجد إعلانات.</p>';
+}
+async function setAdStatus(id,status){const r=await db.from("merchant_ads").update({status,updated_at:new Date().toISOString()}).eq("id",id).eq("organization_id",orgId);if(r.error){msg("adMsg",r.error.message,true);return}await loadAds();}
+function shareAdsLink(){const url=makePublicUrl("ads","1");if(navigator.clipboard?.writeText)navigator.clipboard.writeText(url).then(()=>msg("adMsg","تم نسخ الرابط: "+url)).catch(()=>msg("adMsg","الرابط: "+url));else msg("adMsg","الرابط: "+url);}
+async function renderPublicStore(slug){
+ const root=el("publicView");root.classList.remove("hidden");root.innerHTML='<div class="panel">جار تحميل المتجر...</div>';
+ const s=await db.from("merchant_storefront_settings").select("*").eq("store_slug",slug).eq("public_enabled",true).maybeSingle();if(s.error||!s.data){root.innerHTML='<div class="panel"><h2>المتجر غير متاح</h2><p>تحقق من الرابط أو اطلب تفعيل المتجر.</p></div>';return}currentStore=s.data;
+ const p=await db.from("merchant_online_listings").select("id,title,description,category,price,image_url").eq("organization_id",s.data.organization_id).eq("is_published",true).order("created_at",{ascending:false});if(p.error){root.innerHTML='<div class="panel">'+esc(p.error.message)+'</div>';return}
+ publicProducts=p.data||[];publicCart=[];
+ root.innerHTML='<div class="panel" style="background:linear-gradient(130deg,#0b4939,#168366);color:white"><h1>'+esc(s.data.headline||"متجرنا الإلكتروني")+'</h1><p>'+esc(s.data.city||"الجزائر")+'</p><a href="?ads=1" style="color:white">لوحة الإعلانات العامة</a></div><div class="productgrid">'+publicProducts.map(x=>'<div class="product">'+(x.image_url?'<img src="'+esc(x.image_url)+'" style="width:100%;height:145px;object-fit:cover;border-radius:9px">':'')+'<b>'+esc(x.title)+'</b><p class="small muted">'+esc(x.description||"")+'</p><span>'+publicMoney(x.price)+'</span><div class="toolbar"><button onclick="publicAdd(\''+x.id+'\')">أضف للسلة</button></div></div>').join("")+'</div><div class="panel"><h2>سلة الطلب</h2><div id="publicCartRows"></div><div class="total" id="publicTotal">0 دج</div><div class="grid2"><div class="field"><label>اسمك</label><input id="buyerName"></div><div class="field"><label>الهاتف</label><input id="buyerPhone" inputmode="tel"></div><div class="field"><label>المدينة</label><input id="buyerCity" value="'+esc(s.data.city||"")+'"></div><div class="field"><label>العنوان</label><input id="buyerAddress"></div></div><div class="field"><label>ملاحظة</label><textarea id="buyerNotes" rows="2"></textarea></div><button onclick="submitPublicOrder()">إرسال طلب الشراء</button><div id="publicMsg" class="msg hidden"></div><p class="small muted">طلبك أولي؛ يؤكد المتجر السعر والتوفر قبل إتمام البيع.</p></div>';
+}
+function publicAdd(id){const p=publicProducts.find(x=>x.id===id);if(!p)return;const old=publicCart.find(x=>x.id===id);if(old)old.quantity++;else publicCart.push({id:p.id,title:p.title,quantity:1,unit_price:Number(p.price)});renderPublicCart();}
+function renderPublicCart(){const box=el("publicCartRows");if(!box)return;box.innerHTML=publicCart.map((x,i)=>'<div class="cartline"><b>'+esc(x.title)+'</b><span>'+x.quantity+' × '+publicMoney(x.unit_price)+'</span><button class="danger" onclick="publicCart.splice('+i+',1);renderPublicCart()">×</button></div>').join("")||'<p class="muted">السلة فارغة.</p>';el("publicTotal").textContent=publicMoney(publicCart.reduce((a,x)=>a+x.quantity*x.unit_price,0));}
+async function submitPublicOrder(){
+ const name=el("buyerName").value.trim(),phone=cleanPhone(el("buyerPhone").value),total=publicCart.reduce((a,x)=>a+x.quantity*x.unit_price,0);if(!publicCart.length||name.length<2||phone.replace(/\D/g,"").length<8||total<=0){msg("publicMsg","أكمل الاسم والهاتف وأضف منتجاً.",true);return}
+ const r=await db.from("merchant_store_orders").insert({organization_id:currentStore.organization_id,customer_name:name,customer_phone:phone,customer_city:el("buyerCity").value.trim()||null,customer_address:el("buyerAddress").value.trim()||null,items:publicCart,total,notes:el("buyerNotes").value.trim()||null,status:"pending"}).select("order_number").single();
+ if(r.error){msg("publicMsg","تعذر إرسال الطلب: "+r.error.message,true);return}msg("publicMsg","تم إرسال طلبك رقم #"+r.data.order_number+". سيتواصل معك المتجر للتأكيد.");
+ if(currentStore.whatsapp){const wa="https://wa.me/"+cleanPhone(currentStore.whatsapp).replace(/\D/g,"")+"?text="+encodeURIComponent("طلب جديد #"+r.data.order_number+" من "+name+"، الإجمالي الأولي "+publicMoney(total));window.open(wa,"_blank");}publicCart=[];renderPublicCart();
+}
+async function renderPublicAds(){
+ const root=el("publicView");root.classList.remove("hidden");root.innerHTML='<div class="panel"><h2>📣 الإعلانات والعروض</h2><p>أحدث الإعلانات المنشورة.</p></div><div id="publicAdGrid" class="productgrid"></div>';
+ const r=await db.from("merchant_ads").select("id,title,description,category,price,phone,city,image_url,created_at").eq("status","active").order("created_at",{ascending:false}).limit(100);if(r.error){el("publicAdGrid").textContent=r.error.message;return}
+ el("publicAdGrid").innerHTML=(r.data||[]).map(x=>'<div class="product">'+(x.image_url?'<img src="'+esc(x.image_url)+'" style="width:100%;height:150px;object-fit:cover;border-radius:9px">':'')+'<b>'+esc(x.title)+'</b><p class="small muted">'+esc(x.description||"")+'</p><div class="small">'+esc(x.category)+' · '+esc(x.city||"")+'</div><span>'+(x.price==null?"السعر عند التواصل":publicMoney(x.price))+'</span>'+(x.phone?'<div class="toolbar"><a href="https://wa.me/'+cleanPhone(x.phone).replace(/\D/g,"")+'" target="_blank">تواصل عبر واتساب</a></div>':'')+'</div>').join("")||'<div class="panel">لا توجد إعلانات منشورة.</div>';
+}
+
+const publicParams=new URLSearchParams(location.search);
+if(publicParams.has("store")){hide("welcomeView");hide("loginView");hide("appView");renderPublicStore(publicParams.get("store"));}
+else if(publicParams.get("ads")==="1"){hide("welcomeView");hide("loginView");hide("appView");renderPublicAds();}
+else{
+ db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session&&!orgId)startApp().catch(e=>msg("loginMsg",e.message,true));if(event==="SIGNED_OUT"){orgId=null}});
+ db.auth.getSession().then(({data})=>{if(data.session)startApp().catch(e=>msg("loginMsg",e.message,true))});
+}
 </script></body></html>
