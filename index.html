@@ -288,7 +288,7 @@ async function saveDistributor(){
 }
 async function distributorAssignmentForm(){
  if(!distributors.length)await loadDistributors();
- const results=await Promise.all([db.from("merchant_products").select("id,name_ar,wholesale_price,sale_price").eq("organization_id",orgId).eq("active",true).order("name_ar"),db.from("merchant_locations").select("id,name").eq("organization_id",orgId).eq("active",true).order("created_at")]);
+ const results=await Promise.all([db.from("merchant_products").select("id,name_ar,wholesale_price,sale_price,product_type").eq("organization_id",orgId).eq("active",true).neq("product_type","service").order("name_ar"),db.from("merchant_locations").select("id,name").eq("organization_id",orgId).eq("active",true).order("created_at")]);
  const pr=results[0],lr=results[1];if(pr.error||lr.error){msg("notice",(pr.error||lr.error).message,true);return}
  if(!distributors.length||!pr.data.length||!lr.data.length){msg("notice","أضف موزعاً ومنتجاً ومخزناً نشطاً أولاً.",true);return}
  const b=el("distributorAssignmentBox");b.classList.remove("hidden");
