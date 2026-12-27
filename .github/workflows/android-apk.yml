@@ -6,6 +6,7 @@ on:
       - "app/**"
       - "index.html"
       - "settings.gradle"
+      - "gradle.properties"
       - "build.gradle"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
