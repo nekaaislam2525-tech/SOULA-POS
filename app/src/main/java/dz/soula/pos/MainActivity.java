@@ -52,10 +52,10 @@ public class MainActivity extends Activity {
             }
 
             @Override public void onReceivedError(
-                    WebView view, WebResourceRequest request,
-                    android.webkit.WebResourceError error) {
-                super.onReceivedError(view, request, error);
-                if (request != null && request.isForMainFrame() && !localFallbackLoaded) {
+                    WebView view, String failingUrl, int errorCode, String description) {
+                super.onReceivedError(view, failingUrl, errorCode, description);
+                if (!localFallbackLoaded && failingUrl != null
+                        && failingUrl.startsWith("https://raw.githubusercontent.com/nekaaislam2525-tech/SOULA-POS/")) {
                     localFallbackLoaded = true;
                     view.loadUrl(LOCAL_APP_URL);
                 }
