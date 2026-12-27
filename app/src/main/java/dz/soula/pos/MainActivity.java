@@ -52,8 +52,8 @@ public class MainActivity extends Activity {
             }
 
             @Override public void onReceivedError(
-                    WebView view, String failingUrl, int errorCode, String description) {
-                super.onReceivedError(view, failingUrl, errorCode, description);
+                    WebView view, int errorCode, String description, String failingUrl) {
+                super.onReceivedError(view, errorCode, description, failingUrl);
                 if (!localFallbackLoaded && failingUrl != null
                         && failingUrl.startsWith("https://raw.githubusercontent.com/nekaaislam2525-tech/SOULA-POS/")) {
                     localFallbackLoaded = true;
