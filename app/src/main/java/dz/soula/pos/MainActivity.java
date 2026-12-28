@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader assetLoader;
 
     private static final String REMOTE_APP_URL =
-        "https://raw.githubusercontent.com/nekaaislam2525-tech/SOULA-POS/upgrade/soula-pos-pro/index.html";
+        "https://cdn.jsdelivr.net/gh/nekaaislam2525-tech/SOULA-POS@upgrade/soula-pos-pro/index.html";
     private static final String LOCAL_APP_URL =
         "https://appassets.androidplatform.net/assets/index.html";
 
