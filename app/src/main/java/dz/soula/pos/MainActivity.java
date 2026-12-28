@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
                     WebView view, int errorCode, String description, String failingUrl) {
                 super.onReceivedError(view, errorCode, description, failingUrl);
                 if (!localFallbackLoaded && failingUrl != null
-                        && failingUrl.startsWith("https://raw.githubusercontent.com/nekaaislam2525-tech/SOULA-POS/")) {
+                        && (failingUrl.startsWith("https://cdn.jsdelivr.net/gh/nekaaislam2525-tech/SOULA-POS@upgrade/soula-pos-pro/") || failingUrl.startsWith("https://raw.githubusercontent.com/nekaaislam2525-tech/SOULA-POS/"))) {
                     localFallbackLoaded = true;
                     view.loadUrl(LOCAL_APP_URL);
                 }
