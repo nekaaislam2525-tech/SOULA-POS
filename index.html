@@ -75,10 +75,15 @@ input,select,textarea{transition:border-color .15s,box-shadow .15s}
 </section>
 <section id="loginView" class="login hidden">
 <div class="brand">SOULA POS <span style="color:var(--gold)">DZ</span></div><p class="muted">نظام البيع والمخزون وإدارة المحل</p>
-<div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@example.com"></div>
+<div class="field"><label>البريد أو اسم المستخدم أو رقم الهاتف</label><input id="loginIdentity" type="text" autocomplete="username" inputmode="text" placeholder="البريد / اسم المستخدم / 05xxxxxxxx"></div>
+<div class="grid2">
+ <div class="field"><label>اسم المستخدم (للحفظ)</label><input id="loginUsername" type="text" autocomplete="nickname" placeholder="اسم تختاره"></div>
+ <div class="field"><label>رقم الهاتف (للحفظ)</label><input id="loginPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx"></div>
+</div>
 <div class="field"><label>كلمة المرور</label><div class="password-wrap"><input id="password" type="password" autocomplete="current-password" placeholder="••••••••"><button class="secondary" type="button" id="togglePassBtn" onclick="togglePassword()">إظهار</button></div></div>
+<label class="small muted" style="display:flex;gap:8px;align-items:center;margin:8px 0 14px"><input id="rememberLogin" type="checkbox" checked> حفظ بيانات الدخول على هذا الهاتف (دون كلمة المرور)</label>
 <button id="loginBtn" style="width:100%" onclick="login()">تسجيل الدخول</button><div id="loginMsg" class="msg hidden"></div>
-<p class="small muted">الدخول للحسابات المسجلة والمضافة إلى المؤسسة.</p>
+<p class="small muted">يمكنك استعمال البريد أو الهاتف المسجل في Auth. اسم المستخدم والهاتف المحفوظان يساعدانك على الدخول لاحقاً من هذا الهاتف.</p>
 </section>
 <section id="appView" class="hidden">
 <div id="notice" class="msg hidden"></div>
@@ -162,9 +167,34 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const msg=(id,text,bad)=>{const x=el(id);if(!x)return;x.textContent=text;x.classList.remove("hidden","err");if(bad)x.classList.add("err");};
 const hide=id=>{const x=el(id);if(x)x.classList.add("hidden")};
 function toggleLang(){language=language==="ar"?"fr":"ar";el("langBtn").textContent=language==="ar"?"FR":"AR";document.documentElement.lang=language;document.documentElement.dir=language==="ar"?"rtl":"ltr";msg("notice",language==="ar"?"تم تغيير اتجاه الواجهة.":"Direction de l’interface modifiée.");}
-function showLogin(){hide("welcomeView");el("loginView").classList.remove("hidden");el("email").focus()}
+function showLogin(){hide("welcomeView");el("loginView").classList.remove("hidden");const saved=localStorage.getItem("soula_login_last_identifier_v1");if(saved&&!el("loginIdentity").value)el("loginIdentity").value=saved;el("loginIdentity").focus()}
 function showWelcome(){hide("loginView");el("welcomeView").classList.remove("hidden");}
-function togglePassword(){const p=el("password"),b=el("togglePassBtn");if(!p||!b)return;const show=p.type==="password";p.type=show?"text":"password";b.textContent=show?"إخفاء":"إظهار";} async function login(){const b=el("loginBtn"),email=el("email").value.trim(),password=el("password").value;if(!email||!password){msg("loginMsg","أدخل البريد الإلكتروني وكلمة المرور أولاً.",true);return}if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg("loginMsg","تحقق من صيغة البريد الإلكتروني.",true);return}const label=b.textContent;b.disabled=true;b.textContent="جار التحقق...";hide("loginMsg");try{const r=await db.auth.signInWithPassword({email,password});if(r.error)throw r.error;await startApp()}catch(e){msg("loginMsg",e.message||"تعذر تسجيل الدخول",true)}finally{b.disabled=false;b.textContent=label}}
+function togglePassword(){const p=el("password"),b=el("togglePassBtn");if(!p||!b)return;const show=p.type==="password";p.type=show?"text":"password";b.textContent=show?"إخفاء":"إظهار";}
+function normalizeLoginPhone(v){let p=String(v||"").replace(/[^0-9+]/g,"");if(p.startsWith("00"))p="+"+p.slice(2);if(p.startsWith("0"))p="+213"+p.slice(1);else if(/^\d{9}$/.test(p))p="+213"+p;return p;}
+function getSavedLoginAliases(){try{return JSON.parse(localStorage.getItem("soula_login_aliases_v1")||"{}")}catch(_){return {}}}
+function saveLoginAlias(alias,email,map){const key=String(alias||"").trim().toLowerCase();if(key&&email)map[key]=email;}
+async function login(){
+ const b=el("loginBtn"),identity=el("loginIdentity").value.trim(),password=el("password").value,username=el("loginUsername").value.trim(),phone=el("loginPhone").value.trim(),remember=el("rememberLogin").checked;
+ if(!identity||!password){msg("loginMsg","أدخل البريد أو اسم المستخدم أو الهاتف وكلمة المرور.",true);return}
+ const aliases=getSavedLoginAliases(),isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity),isPhone=/^(\+?\d[\d\s()-]{7,})$/.test(identity);
+ const normalizedPhone=isPhone?normalizeLoginPhone(identity):"",aliasEmail=aliases[identity.toLowerCase()]||(normalizedPhone?aliases[normalizedPhone.toLowerCase()]:null);
+ const label=b.textContent;b.disabled=true;b.textContent="جار التحقق...";hide("loginMsg");
+ try{
+  let credentials;
+  if(isEmail)credentials={email:identity,password};
+  else if(aliasEmail)credentials={email:aliasEmail,password};
+  else if(isPhone)credentials={phone:normalizedPhone,password};
+  else throw new Error("اسم المستخدم غير محفوظ على هذا الهاتف بعد. سجّل أولاً بالبريد الإلكتروني مرة واحدة.");
+  const r=await db.auth.signInWithPassword(credentials);if(r.error)throw r.error;
+  const {data:{user}}=await db.auth.getUser();const accountEmail=user?.email||aliasEmail;
+  if(remember){
+   if(accountEmail){saveLoginAlias(identity,accountEmail,aliases);saveLoginAlias(username,accountEmail,aliases);saveLoginAlias(phone,accountEmail,aliases);saveLoginAlias(normalizedPhone,accountEmail,aliases);localStorage.setItem("soula_login_aliases_v1",JSON.stringify(aliases));localStorage.setItem("soula_login_last_identifier_v1",identity);}
+   if(username||phone){const profile={...(user?.user_metadata||{})};if(username)profile.username=username;if(phone)profile.phone=phone;const update=await db.auth.updateUser({data:profile});if(update.error)console.warn("Profile details could not be saved",update.error.message);}
+  }
+  await startApp();
+ }catch(e){msg("loginMsg",e.message||"تعذر تسجيل الدخول. تحقق من البيانات.",true)}
+ finally{b.disabled=false;b.textContent=label}
+}
 async function logout(){if(!window.confirm("هل تريد تسجيل الخروج من SOULA POS؟"))return;const b=el("logoutBtn"),label=b?.textContent;if(b){b.disabled=true;b.textContent="جار الخروج..."}try{const r=await db.auth.signOut({scope:"local"});if(r.error)throw r.error;orgId=null;userId=null;role=null;locationId=null;cart=[];products=[];customers=[];suppliers=[];locations=[];el("appView").classList.add("hidden");el("topbar").classList.add("hidden");showLogin();el("password").value="";hide("loginMsg");el("email").focus()}catch(e){msg("notice","تعذر تسجيل الخروج: "+e.message,true)}finally{if(b){b.disabled=false;b.textContent=label||"خروج"}}}
 function refreshApp(){const b=el("refreshBtn");if(b){b.disabled=true;b.textContent="جار التحديث..."}if(location.protocol==="file:"){location.href="https://cdn.jsdelivr.net/gh/nekaaislam2525-tech/SOULA-POS@upgrade/soula-pos-pro/index.html";return}location.reload()}
 async function startAppInternal(){const {data:{user}}=await db.auth.getUser();if(!user)return;userId=user.id;
