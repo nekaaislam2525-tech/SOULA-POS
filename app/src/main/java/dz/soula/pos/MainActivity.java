@@ -55,7 +55,8 @@ public class MainActivity extends Activity {
                     WebView view, int errorCode, String description, String failingUrl) {
                 super.onReceivedError(view, errorCode, description, failingUrl);
                 if (!localFallbackLoaded && failingUrl != null
-                        && (failingUrl.startsWith("https://cdn.jsdelivr.net/gh/nekaaislam2525-tech/SOULA-POS@upgrade/soula-pos-pro/") || failingUrl.startsWith("https://raw.githubusercontent.com/nekaaislam2525-tech/SOULA-POS/"))) {
+                        && (failingUrl.startsWith("https://cdn.jsdelivr.net/gh/nekaaislam2525-tech/SOULA-POS@upgrade")
+                            || failingUrl.startsWith("https://raw.githubusercontent.com/nekaaislam2525-tech/SOULA-POS/"))) {
                     localFallbackLoaded = true;
                     view.loadUrl(LOCAL_APP_URL);
                 }
@@ -76,12 +77,12 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (savedInstanceState != null) {
             if (web.restoreState(savedInstanceState) == null) {
-                localFallbackLoaded = true;
-                web.loadUrl(LOCAL_APP_URL);
+                localFallbackLoaded = false;
+                web.loadUrl(REMOTE_APP_URL);
             }
         } else {
-            localFallbackLoaded = true;
-            web.loadUrl(LOCAL_APP_URL);
+            localFallbackLoaded = false;
+            web.loadUrl(REMOTE_APP_URL);
         }
     }
 
