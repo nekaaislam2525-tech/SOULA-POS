@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader assetLoader;
 
     private static final String REMOTE_APP_URL =
-        "https://cdn.jsdelivr.net/gh/nekaaislam2525-tech/SOULA-POS@upgrade/soula-pos-pro/index.html";
+        "https://cdn.jsdelivr.net/gh/nekaaislam2525-tech/SOULA-POS@upgrade%2Fsoula-pos-pro/index.html";
     private static final String LOCAL_APP_URL =
         "https://appassets.androidplatform.net/assets/index.html";
 
@@ -76,10 +76,12 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (savedInstanceState != null) {
             if (web.restoreState(savedInstanceState) == null) {
-                web.loadUrl(REMOTE_APP_URL);
+                localFallbackLoaded = true;
+                web.loadUrl(LOCAL_APP_URL);
             }
         } else {
-            web.loadUrl(REMOTE_APP_URL);
+            localFallbackLoaded = true;
+            web.loadUrl(LOCAL_APP_URL);
         }
     }
 
