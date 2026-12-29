@@ -13,6 +13,49 @@ main{max-width:1400px;margin:auto;padding:18px}.login{max-width:430px;margin:9vh
 button{transition:transform .12s ease,box-shadow .12s ease}button:hover{filter:brightness(1.04);box-shadow:0 5px 14px #173d2e18}button:active{transform:translateY(1px)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c79b4266;outline-offset:2px}.login{border:1px solid #e5eee9}.side{box-shadow:0 8px 26px #0b49390a}.panel{box-shadow:0 6px 22px #0b493908}.nav button{min-height:42px}.nav button.active{font-weight:800}.danger{background:#fff0ef;color:#a32f2f}@media print{header,.side,.no-print,.footer{display:none!important}body{background:#fff}.layout{display:block}main{padding:0}.panel{border:0;box-shadow:none}}
 
 .welcome{max-width:900px;margin:6vh auto;background:linear-gradient(135deg,#0b4939,#168366);color:#fff;border-radius:26px;padding:clamp(24px,6vw,56px);box-shadow:0 22px 60px #0b493933;overflow:hidden;position:relative}.welcome:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff2b;border-radius:50%;left:-70px;top:-100px;box-shadow:0 0 0 35px #ffffff0b,0 0 0 70px #ffffff08}.welcome .brand{color:#fff;font-size:clamp(28px,5vw,44px);position:relative;z-index:1}.welcome h2{font-size:clamp(22px,4vw,34px);line-height:1.5;max-width:650px;position:relative;z-index:1}.welcome p{color:#e1f0e9;line-height:1.9;max-width:650px;position:relative;z-index:1}.welcome-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;position:relative;z-index:1}.welcome-actions button{min-width:150px}.welcome-features{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:30px;position:relative;z-index:1}.welcome-features div{background:#ffffff16;border:1px solid #ffffff24;border-radius:14px;padding:14px}.welcome-features b{display:block;margin-bottom:6px}.welcome-features span{font-size:12px;color:#d6e9e0}@media(max-width:600px){.welcome{margin:3vh auto;padding:25px 20px;border-radius:18px}.welcome-features{grid-template-columns:1fr}.welcome-actions button{flex:1}}
+
+/* SOULA POS visual refresh */
+:root{--g:#0b5743;--g2:#16876a;--gold:#c9a04b;--bg:#f1f6f3;--ink:#18372d;--muted:#71867d;--line:#e1ebe5}
+body{background:radial-gradient(ellipse at 8% 8%,#dcefe5 0,transparent 32%),radial-gradient(ellipse at 92% 86%,#f3ead6 0,transparent 27%),linear-gradient(145deg,#f7faf8,#edf4f0);background-attachment:fixed}
+header{background:linear-gradient(115deg,#073d30 0%,#0c6049 58%,#16866a 100%);border-bottom:1px solid #ffffff24}
+header:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90' viewBox='0 0 160 90'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.2'%3E%3Cpath d='M8 70 38 40l20 20 28-34 28 30 24-20 18 22'/%3E%3Ccircle cx='38' cy='40' r='12'/%3E%3Ccircle cx='114' cy='56' r='18'/%3E%3C/g%3E%3C/svg%3E")}
+main{position:relative}
+#appView{position:relative}
+.stats{gap:12px}
+.stat{position:relative;overflow:hidden;background:linear-gradient(145deg,#fff,#f5faf7);border:1px solid #dfeae3;box-shadow:0 10px 26px #174b3510;border-radius:18px}
+.stat:after{content:"";position:absolute;width:74px;height:74px;left:-22px;bottom:-28px;border:10px solid #16836612;border-radius:50%}
+.stat b{font-size:clamp(20px,2.2vw,27px);letter-spacing:.2px}
+.layout{align-items:start}
+.side{background:linear-gradient(165deg,#0c4939,#0e6049);border:1px solid #ffffff24;box-shadow:0 14px 34px #073d3026}
+.nav button{color:#e2f1e9;border-radius:11px;text-align:right;padding:11px 12px}
+.nav button:hover{background:#ffffff12;color:#fff}
+.nav button.active{background:linear-gradient(100deg,#f0d99f,#d6b76b);color:#294332;box-shadow:0 5px 14px #061e172c}
+.page{position:relative;isolation:isolate;min-height:360px}
+.page:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.32;background-repeat:no-repeat;background-position:left 25px top 18px;background-size:min(44vw,340px) auto;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='230' viewBox='0 0 340 230'%3E%3Cg fill='none' stroke='%2316866a' stroke-width='2'%3E%3Cpath d='M40 178h260M65 178V65h210v113M85 88h170M85 118h170M85 148h170'/%3E%3Cpath d='M102 88v30m42-30v30m42-30v30m42-30v30M105 148v30m45-30v30m45-30v30m45-30v30'/%3E%3Crect x='115' y='28' width='110' height='37' rx='7'/%3E%3Ccircle cx='170' cy='46' r='9'/%3E%3C/g%3E%3C/svg%3E")}
+.panel{position:relative;overflow:hidden;border:1px solid #e1ebe5;border-radius:18px;background:linear-gradient(145deg,#fffffffa,#fbfdfb);box-shadow:0 9px 28px #174b350b}
+.panel:after{content:"";position:absolute;pointer-events:none;left:-38px;top:-45px;width:115px;height:115px;border:1px solid #16836612;border-radius:50%;box-shadow:0 0 0 14px #16836608,0 0 0 28px #16836605}
+.panel h2{position:relative;padding-right:12px}
+.panel h2:before{content:"";position:absolute;right:0;top:2px;bottom:2px;width:4px;border-radius:4px;background:linear-gradient(#d8b765,#168366)}
+.product{border-radius:15px;background:linear-gradient(150deg,#fff,#f7fbf8);box-shadow:0 4px 15px #173d2e09;transition:transform .18s ease,box-shadow .18s ease}
+.product:hover{transform:translateY(-2px);box-shadow:0 10px 22px #173d2e16}
+button{background:linear-gradient(115deg,#0c6049,#168366);box-shadow:0 4px 10px #0b49391a}
+.gold{background:linear-gradient(115deg,#b88a31,#d8b765);color:#fff}
+.secondary{background:#e8f2ec;color:#0c6049;box-shadow:none}
+.danger{background:#fff0ef;color:#a32f2f;box-shadow:none}
+input,select,textarea{transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field select:focus,.field textarea:focus,.toolbar input:focus{border-color:#168366;box-shadow:0 0 0 3px #16836616}
+.login{position:relative;overflow:hidden;background:linear-gradient(145deg,#fffffffa,#f2f8f4);border-radius:24px;box-shadow:0 24px 65px #0b493924}
+.login:after{content:"";position:absolute;pointer-events:none;left:-35px;top:-48px;width:180px;height:180px;border-radius:50%;border:1px solid #16836620;box-shadow:0 0 0 18px #16836608,0 0 0 38px #16836606}
+.login>*{position:relative;z-index:1}
+.welcome{background:linear-gradient(118deg,#073e31 0%,#0b5b45 54%,#168366 100%);border:1px solid #ffffff20}
+.welcome:before{content:"";position:absolute;right:-12px;bottom:-34px;width:min(48%,440px);height:280px;opacity:.24;background-repeat:no-repeat;background-size:contain;background-position:center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 440 280'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3'%3E%3Cpath d='M36 220h370M78 220V82h284v138M102 112h236M102 150h236M102 188h236'/%3E%3Cpath d='M130 112v38m58-38v38m58-38v38m58-38v38M130 188v32m58-32v32m58-32v32m58-32v32'/%3E%3Cpath d='m140 82 80-55 80 55'/%3E%3Ccircle cx='220' cy='55' r='17'/%3E%3C/g%3E%3C/svg%3E")}
+.welcome:after{z-index:0;left:auto;right:-95px;top:-125px;border-color:#ffffff25;box-shadow:0 0 0 35px #ffffff0b,0 0 0 70px #ffffff08}
+.welcome>*{z-index:1}
+.footer{padding:26px 12px}
+@media(max-width:850px){.side{border-radius:16px}.nav button{font-size:13px}.page:before{background-size:230px auto;opacity:.2}}
+@media(max-width:480px){.stats{gap:8px}.stat{border-radius:14px}.panel{border-radius:15px}.welcome:before{width:75%;right:-18%;opacity:.15}.page:before{background-size:180px auto;opacity:.13}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
+
 </style></head>
 <body>
 <header id="topbar" class="hidden"><div class="bar"><div><h1>SOULA POS DZ</h1><p id="shopTitle">نظام التسيير التجاري</p></div><div class="actions"><button class="secondary" id="langBtn" onclick="toggleLang()">FR</button><button class="gold" id="refreshBtn" onclick="refreshApp()">تحديث التطبيق</button><button class="danger" id="logoutBtn" onclick="logout()">خروج</button></div></div></header>
